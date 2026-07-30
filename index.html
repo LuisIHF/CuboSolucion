@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rubik Solver Pro - Escáner y Algoritmos</title>
+    <style>
+        /* ---------- RESET & BASE ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: linear-gradient(145deg, #0b1120 0%, #1a2639 100%);
+            min-height: 100vh;
+            padding: 1.5rem;
+            color: #e8edf5;
+        }
+        .app-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(22, 32, 50, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 3rem;
+            padding: 2.5rem 2.2rem;
+            box-shadow: 0 25px 50px -8px rgba(0,0,0,0.8), inset 0 1px 2px rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        /* HEADER */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            gap: 1rem;
+        }
+        .header h1 {
+            font-weight: 600;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #f0f4ff, #94b8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .header h1 small {
+            font-size: 0.9rem;
+            -webkit-text-fill-color: #8899bb;
+            color: #8899bb;
+            background: none;
+        }
+        .model-selector {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .model-selector label {
+            font-weight: 500;
+            color: #b0c4e8;
+            font-size: 0.95rem;
+        }
+        .model-selector select {
+            background: #1e2b3f;
+            border: 1px solid #2f405a;
+            color: #e8edf5;
+            padding: 0.6rem 2.2rem 0.6rem 1.2rem;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b0c4e8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            transition: border 0.2s, box-shadow 0.2s;
+            min-width: 200px;
+        }
+        .model-selector select:hover,
+        .model-selector select:focus {
+            border-color: #5a7ab0;
+            box-shadow: 0 0 0 3px rgba(74,120,255,0.15);
+            outline: none;
+        }
+        .model-selector select option {
+            background: #1e2b3f;
+            color: #e8edf5;
+        }
+
+        /* MODEL INFO */
+        .model-info {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1.2rem 2rem;
+            background: rgba(12,20,35,0.5);
+            border-radius: 2rem;
+            padding: 0.8rem 1.8rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .model-info .badge {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #c8d8ff;
+        }
+        .model-info .badge span {
+            color: #ffd966;
+            margin-left: 0.3rem;
+        }
+        .model-info .desc {
+            color: #9bb0d0;
+            font-size: 0.95rem;
+        }
+
+        /* MAIN LAYOUT */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* SIMULATOR PANEL */
+        .simulator-panel {
+            background: rgba(12,20,35,0.4);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .simulator-panel h2 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #b0c4e8;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .cube-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+        .face-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 4px;
+        }
+        .face-grid {
+            display: inline-grid;
+            gap: 2px;
+            background: #1a2639;
+            padding: 4px;
+            border-radius: 6px;
+            box-shadow: inset 0 0 0 1px #2f405a;
+        }
+        .face-cell {
+            border-radius: 3px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            background-color: #2a3a55;
+            border: 1px solid #3a4a6a;
+            aspect-ratio: 1 / 1;
+            width: 30px;
+            height: 30px;
+        }
+        .face-cell:hover {
+            transform: scale(1.08);
+            box-shadow: 0 0 8px rgba(255,255,255,0.2);
+            z-index: 2;
+        }
+        .face-cell.selected {
+            outline: 2px solid #ffd966;
+            outline-offset: 1px;
+        }
+        .face-label {
+            font-size: 0.7rem;
+            color: #8899bb;
+            margin-top: 2px;
+            text-align: center;
+        }
+
+        .color-palette {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+        .color-palette button {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: border 0.2s, transform 0.1s;
+        }
+        .color-palette button:hover {
+            transform: scale(1.1);
+        }
+        .color-palette button.active {
+            border-color: white;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .simulator-controls {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 0.8rem;
+        }
+        .simulator-controls button {
+            background: #1e2b3f;
+            border: 1px solid #2f405a;
+            color: #e8edf5;
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, border 0.2s;
+        }
+        .simulator-controls button:hover {
+            background: #2a3f5a;
+            border-color: #5a7ab0;
+        }
+        .simulator-controls button.primary {
+            background: #3f6bb0;
+            border-color: #5a7ab0;
+        }
+        .simulator-controls button.primary:hover {
+            background: #4f7bc0;
+        }
+        .simulator-controls button.danger {
+            background: #b03f3f;
+            border-color: #b05a5a;
+        }
+        .simulator-controls button.danger:hover {
+            background: #c04f4f;
+        }
+
+        /* CAMERA MODAL */
+        .camera-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .camera-modal.active {
+            display: flex;
+        }
+        .camera-modal-content {
+            background: #1a2639;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            max-width: 90%;
+            max-height: 90%;
+            overflow: auto;
+            position: relative;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+        }
+        .camera-modal-content video, .camera-modal-content canvas {
+            width: 100%;
+            max-width: 600px;
+            border-radius: 1rem;
+            border: 2px solid #2f405a;
+        }
+        .camera-modal-content .cam-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .camera-modal-content .cam-controls button {
+            background: #1e2b3f;
+            border: 1px solid #2f405a;
+            color: #e8edf5;
+            padding: 0.5rem 1.5rem;
+            border-radius: 60px;
+            cursor: pointer;
+        }
+        .camera-modal-content .cam-controls button:hover {
+            background: #2a3f5a;
+        }
+        .camera-modal-content .close-cam {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 2rem;
+            color: #e8edf5;
+            cursor: pointer;
+        }
+
+        /* ALGORITHM PANEL */
+        .algo-panel {
+            background: rgba(12,20,35,0.4);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.04);
+            max-height: 650px;
+            display: flex;
+            flex-direction: column;
+        }
+        .algo-panel h2 {
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #b0c4e8;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .step-list-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 0.8rem;
+        }
+        .step-list {
+            list-style: none;
+            padding: 0;
+        }
+        .step-list li {
+            background: rgba(16,26,44,0.6);
+            border-radius: 1rem;
+            padding: 0.8rem 1.2rem;
+            margin-bottom: 0.6rem;
+            border-left: 3px solid #3f6bb0;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .step-list li.active-step {
+            background: rgba(63,107,176,0.25);
+            border-left-color: #ffd966;
+        }
+        .step-list li .step-label {
+            font-weight: 600;
+            color: #c8d8ff;
+            font-size: 0.85rem;
+        }
+        .step-list li .step-title {
+            font-weight: 500;
+            color: #d6e4ff;
+        }
+        .step-list li .step-notation {
+            font-family: 'Fira Code', monospace;
+            background: #0b1422;
+            padding: 0.2rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #b7d0ff;
+            margin-top: 0.3rem;
+            display: inline-block;
+        }
+        .step-list li .step-move {
+            color: #ffd966;
+            font-weight: 500;
+            margin-top: 0.2rem;
+        }
+        .step-nav {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+        .step-nav button {
+            background: #1e2b3f;
+            border: 1px solid #2f405a;
+            color: #e8edf5;
+            padding: 0.4rem 1.2rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .step-nav button:hover:not(:disabled) {
+            background: #2a3f5a;
+        }
+        .step-nav button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .step-counter {
+            color: #8899bb;
+            font-size: 0.9rem;
+        }
+
+        /* FOOTER */
+        .footer-note {
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            padding-top: 1.2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #5c749a;
+        }
+        .footer-note span {
+            display: inline-block;
+        }
+
+        /* responsive cells */
+        @media (max-width: 650px) {
+            .app-container { padding: 1.2rem; }
+            .face-cell { width: 22px; height: 22px; }
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f1a2b; }
+        ::-webkit-scrollbar-thumb { background: #2e4160; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #415a82; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- HEADER -->
+    <header class="header">
+        <h1>🧩 Rubik Solver <small>Pro</small></h1>
+        <div class="model-selector">
+            <label for="modelSelect">Modelo</label>
+            <select id="modelSelect">
+                <option value="2x2">2x2x2 (Pocket)</option>
+                <option value="3x3" selected>3x3x3 (estándar)</option>
+                <option value="4x4">4x4x4 (Revenge)</option>
+                <option value="5x5">5x5x5 (Professor)</option>
+                <option value="3x3x2">3x3x2 (Domino)</option>
+                <option value="4x4x3">4x4x3 (Cuboid)</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- MODEL INFO -->
+    <div class="model-info">
+        <div class="badge">🔹 <span id="modelName">3x3x3</span></div>
+        <div class="desc" id="modelDesc">El clásico · método principiantes por capas</div>
+    </div>
+
+    <!-- MAIN LAYOUT -->
+    <div class="main-layout">
+        <!-- SIMULATOR -->
+        <div class="simulator-panel" id="simulatorPanel">
+            <h2>
+                <span>🎨 Simulador</span>
+                <span style="font-size:0.8rem; color:#8899bb;" id="selectedCellInfo">Celda: ninguna</span>
+            </h2>
+            <div id="simulatorContent">
+                <!-- dinámico -->
+            </div>
+        </div>
+
+        <!-- ALGORITHM STEPS -->
+        <div class="algo-panel" id="algoPanel">
+            <h2>
+                <span>📋 Pasos para resolver</span>
+                <span class="step-counter" id="stepCounter">0 / 0</span>
+            </h2>
+            <div class="step-list-container">
+                <ul class="step-list" id="stepList">
+                    <li style="text-align:center; color:#6d88b0; padding:2rem 0;">Selecciona un modelo y presiona "Resolver"</li>
+                </ul>
+            </div>
+            <div class="step-nav">
+                <button id="prevStep" disabled>◀ Anterior</button>
+                <button id="nextStep" disabled>Siguiente ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer-note">
+        <span>Notación: <strong>R L U D F B</strong> · <strong>'</strong> antihorario · <strong>2</strong> doble giro</span>
+        <span>⚡ Haz clic en celda → elige color de paleta o usa la cámara</span>
+    </div>
+</div>
+
+<!-- CAMERA MODAL -->
+<div class="camera-modal" id="cameraModal">
+    <div class="camera-modal-content">
+        <span class="close-cam" id="closeCam">&times;</span>
+        <video id="camVideo" autoplay playsinline></video>
+        <canvas id="camCanvas" style="display:none;"></canvas>
+        <div class="cam-controls">
+            <button id="camCapture">📸 Capturar</button>
+            <button id="camRetake">🔄 Reintentar</button>
+            <button id="camClose">Cerrar</button>
+        </div>
+        <p style="color:#8899bb; font-size:0.8rem; text-align:center; margin-top:0.5rem;">
+            Haz clic en una celda del cubo <strong>antes</strong> de abrir la cámara.<br>
+            Luego haz clic en la foto para tomar el color de ese punto.
+        </p>
+    </div>
+</div>
+
+<script>
+    (function() {
+        "use strict";
+
+        // ----------------------------------------------------------------
+        //  BASE DE DATOS DE ALGORITMOS (estructurada por modelo)
+        // ----------------------------------------------------------------
+        const ALGORITHMS = {
+            '2x2': {
+                name: '2x2x2',
+                desc: 'Pocket cube · sin centros ni aristas fijas',
+                steps: [
+                    { step: 'Paso 1', title: 'Cara inferior (blanca)', notation: 'Resolver una cara (intuitivo, similar a 3x3)' },
+                    { step: 'Paso 2', title: 'OLL (orientar última capa)', notation: "R U R' U R U2 R'   (Sune)  //  R U2 R' U' R U' R'   (Antisune)" },
+                    { step: 'Paso 3', title: 'PLL (permutar última capa)', notation: "R' F R' B2 R F' R' B2 R2   (intercambio de esquinas)" },
+                    { step: 'Alternativo', title: 'Algoritmo directo (Ortega)', notation: "R U R' U' R' F R F'   (para casos específicos)" }
+                ]
+            },
+            '3x3': {
+                name: '3x3x3',
+                desc: 'El clásico · método principiantes por capas',
+                steps: [
+                    { step: 'Paso 1', title: 'Cruz blanca', notation: 'Resolver la cruz en la cara blanca (intuitivo)' },
+                    { step: 'Paso 2', title: 'Esquinas blancas', notation: "R U R' U'  (repetir hasta colocar)" },
+                    { step: 'Paso 3', title: 'Segunda capa (aristas)', notation: "U R U' R' U' F' U F   (derecha)  //  U' L' U L U F U' F'   (izquierda)" },
+                    { step: 'Paso 4', title: 'Cruz amarilla', notation: "F R U R' U' F'" },
+                    { step: 'Paso 5', title: 'Orientar esquinas amarillas', notation: "R U R' U R U2 R'   (Sune)" },
+                    { step: 'Paso 6', title: 'Permutar esquinas', notation: "R' F R' B2 R F' R' B2 R2" },
+                    { step: 'Paso 7', title: 'Permutar aristas', notation: "F2 U L R' F2 L' R U F2" }
+                ]
+            },
+            '4x4': {
+                name: '4x4x4',
+                desc: 'Rubik\'s Revenge · requiere resolver centros y aristas',
+                steps: [
+                    { step: 'Fase 1', title: 'Centros', notation: 'Resolver los 6 centros (intuitivo, por colores)' },
+                    { step: 'Fase 2', title: 'Pareo de aristas', notation: "U R U' R'  (unir aristas)  //  d R U R' d'  (mover arista)" },
+                    { step: 'Fase 3', title: 'Reducir a 3x3', notation: 'Resolver como un 3x3 (capa por capa)' },
+                    { step: 'Paridad OLL', title: 'OLL Parity', notation: "r U2 x r U2 r U2 r' U2 l U2 r' U2 r U2 r' U2 r'" },
+                    { step: 'Paridad PLL', title: 'PLL Parity', notation: "U2 r2 U2 r2 U2  (intercambio de dos aristas)" }
+                ]
+            },
+            '5x5': {
+                name: '5x5x5',
+                desc: 'Professor Cube · más centros y aristas que el 4x4',
+                steps: [
+                    { step: 'Fase 1', title: 'Centros', notation: 'Resolver centros 3x3 en cada cara (intuitivo)' },
+                    { step: 'Fase 2', title: 'Pareo de aristas (tridimensional)', notation: "U R U' R'  (mover aristas)  //  d R U R' d'  (combinar)" },
+                    { step: 'Fase 3', title: 'Reducción a 3x3', notation: 'Resolver igual que un 3x3' },
+                    { step: 'Paridad', title: 'Paridad de arista (5x5)', notation: "r U2 r U2 r' U2 r U2 l' U2 r U2 r' U2 r' U2 l U2" }
+                ]
+            },
+            '3x3x2': {
+                name: '3x3x2 (Domino)',
+                desc: 'Cuboide 3x3x2 · movimientos limitados (R2, U, D, F2, B2)',
+                steps: [
+                    { step: 'Paso 1', title: 'Capa intermedia', notation: 'Resolver la capa central (intuitivo, usando solo R2, L2, F2, B2)' },
+                    { step: 'Paso 2', title: 'Orientar esquinas', notation: "R2 U R2 U' R2   (para orientar esquinas)" },
+                    { step: 'Paso 3', title: 'Permutar esquinas', notation: "R2 U R2 U' R2 U' D R2 U' R2 U R2   (intercambio de esquinas)" },
+                    { step: 'Paso 4', title: 'Ajuste final de aristas', notation: "R2 U R2 U R2 U2 R2 U2 R2   (para resolver aristas)" }
+                ]
+            },
+            '4x4x3': {
+                name: '4x4x3 (Cuboid)',
+                desc: 'Cuboide 4x4x3 · requiere paridad y manejo de capas dobles',
+                steps: [
+                    { step: 'Fase 1', title: 'Centros y núcleo', notation: 'Resolver los centros 3x4 en las caras (intuitivo)' },
+                    { step: 'Fase 2', title: 'Aristas centrales', notation: "R2 U R2 U' R2   (para colocar aristas de la capa intermedia)" },
+                    { step: 'Fase 3', title: 'Orientación de aristas externas', notation: "R2 U2 R2 U2 R2   (para orientar aristas superiores/inferiores)" },
+                    { step: 'Fase 4', title: 'Permutación final (capa superior)', notation: "R2 U R2 U' R2 U' D R2 U' R2 U R2   (adaptado a 4x4x3)" },
+                    { step: 'Paridad', title: 'Corrección de paridad', notation: "r2 U2 r2 U2 r2   (para intercambios impares de aristas)" }
+                ]
+            }
+        };
+
+        // ----------------------------------------------------------------
+        //  DIMENSIONES DE CARAS PARA CADA MODELO
+        //  Cada cara: [columnas, filas]  (ancho, alto)
+        // ----------------------------------------------------------------
+        const FACE_DIMS = {
+            '2x2': { U: [2,2], D: [2,2], F: [2,2], B: [2,2], L: [2,2], R: [2,2] },
+            '3x3': { U: [3,3], D: [3,3], F: [3,3], B: [3,3], L: [3,3], R: [3,3] },
+            '4x4': { U: [4,4], D: [4,4], F: [4,4], B: [4,4], L: [4,4], R: [4,4] },
+            '5x5': { U: [5,5], D: [5,5], F: [5,5], B: [5,5], L: [5,5], R: [5,5] },
+            '3x3x2': { U: [3,3], D: [3,3], F: [3,2], B: [3,2], L: [2,3], R: [2,3] },
+            '4x4x3': { U: [4,4], D: [4,4], F: [4,3], B: [4,3], L: [3,4], R: [3,4] }
+        };
+
+        const FACE_LABELS = {
+            'U': 'Arriba',
+            'D': 'Abajo',
+            'F': 'Frente',
+            'B': 'Atrás',
+            'L': 'Izquierda',
+            'R': 'Derecha'
+        };
+
+        // ----------------------------------------------------------------
+        //  TRADUCCIÓN DE NOTACIÓN A MOVIMIENTOS EN ESPAÑOL
+        // ----------------------------------------------------------------
+        function translateMove(notation) {
+            const parts = notation.split(/\s+/);
+            const translated = parts.map(p => {
+                let move = p;
+                let modifier = '';
+                if (move.endsWith("'")) {
+                    modifier = ' ↺';
+                    move = move.slice(0, -1);
+                } else if (move.endsWith('2')) {
+                    modifier = ' 180°';
+                    move = move.slice(0, -1);
+                } else {
+                    modifier = ' ↻';
+                }
+                const map = {
+                    'R': 'Derecha',
+                    'L': 'Izquierda',
+                    'U': 'Arriba',
+                    'D': 'Abajo',
+                    'F': 'Frente',
+                    'B': 'Atrás',
+                    'r': 'Derecha (interna)',
+                    'l': 'Izquierda (interna)',
+                    'u': 'Arriba (interna)',
+                    'd': 'Abajo (interna)',
+                    'f': 'Frente (interna)',
+                    'b': 'Atrás (interna)',
+                    'x': 'Rotar eje X',
+                    'y': 'Rotar eje Y',
+                    'z': 'Rotar eje Z'
+                };
+                const base = map[move] || move;
+                return base + modifier;
+            });
+            return translated.join(' · ');
+        }
+
+        // ----------------------------------------------------------------
+        //  DOM REFS
+        // ----------------------------------------------------------------
+        const modelSelect = document.getElementById('modelSelect');
+        const modelName = document.getElementById('modelName');
+        const modelDesc = document.getElementById('modelDesc');
+        const simulatorContent = document.getElementById('simulatorContent');
+        const stepList = document.getElementById('stepList');
+        const stepCounter = document.getElementById('stepCounter');
+        const prevBtn = document.getElementById('prevStep');
+        const nextBtn = document.getElementById('nextStep');
+        const selectedCellInfo = document.getElementById('selectedCellInfo');
+
+        // ----------------------------------------------------------------
+        //  ESTADO
+        // ----------------------------------------------------------------
+        let currentModel = '3x3';
+        let cubeState = {};
+        let selectedColor = '#FFFFFF';
+        let selectedCell = null;
+        let currentStepIndex = -1;
+        let stepsData = [];
+
+        const COLORS = {
+            'blanco': '#FFFFFF',
+            'amarillo': '#FFD500',
+            'rojo': '#B71234',
+            'naranja': '#FF5800',
+            'azul': '#0046AD',
+            'verde': '#009E60'
+        };
+        const COLOR_NAMES = Object.keys(COLORS);
+
+        // ----------------------------------------------------------------
+        //  INICIALIZAR ESTADO DEL CUBO
+        // ----------------------------------------------------------------
+        function initCubeState(model) {
+            const dims = FACE_DIMS[model];
+            if (!dims) return null;
+            const state = {};
+            for (const face of ['U','D','F','B','L','R']) {
+                const [cols, rows] = dims[face];
+                const grid = [];
+                for (let r = 0; r < rows; r++) {
+                    const row = [];
+                    for (let c = 0; c < cols; c++) {
+                        row.push('#2a3a55');
+                    }
+                    grid.push(row);
+                }
+                state[face] = grid;
+            }
+            return state;
+        }
+
+        // ----------------------------------------------------------------
+        //  RENDERIZAR SIMULADOR
+        // ----------------------------------------------------------------
+        function renderSimulator(model) {
+            const dims = FACE_DIMS[model];
+            if (!dims) {
+                simulatorContent.innerHTML = `<div class="no-simulator"><p>🧊 No hay simulador para este modelo.</p></div>`;
+                return;
+            }
+
+            if (!cubeState || Object.keys(cubeState).length === 0) {
+                cubeState = initCubeState(model);
+            } else {
+                const firstFace = Object.keys(dims)[0];
+                if (cubeState[firstFace] && cubeState[firstFace].length !== dims[firstFace][1]) {
+                    cubeState = initCubeState(model);
+                }
+            }
+
+            const container = document.createElement('div');
+            container.className = 'cube-container';
+
+            const faceOrder = ['U', 'L', 'F', 'R', 'B', 'D'];
+            for (const face of faceOrder) {
+                const [cols, rows] = dims[face];
+                const gridData = cubeState[face];
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'face-wrapper';
+
+                const gridDiv = document.createElement('div');
+                gridDiv.className = 'face-grid';
+                gridDiv.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+                gridDiv.dataset.face = face;
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'face-cell';
+                        cell.style.backgroundColor = gridData[r][c];
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        cell.dataset.face = face;
+                        cell.addEventListener('click', onCellClick);
+                        if (selectedCell && selectedCell.face === face && selectedCell.row === r && selectedCell.col === c) {
+                            cell.classList.add('selected');
+                        }
+                        gridDiv.appendChild(cell);
+                    }
+                }
+
+                const label = document.createElement('div');
+                label.className = 'face-label';
+                label.textContent = FACE_LABELS[face] || face;
+
+                wrapper.appendChild(gridDiv);
+                wrapper.appendChild(label);
+                container.appendChild(wrapper);
+            }
+
+            simulatorContent.innerHTML = '';
+            simulatorContent.appendChild(container);
+
+            // Paleta
+            const palette = document.createElement('div');
+            palette.className = 'color-palette';
+            COLOR_NAMES.forEach((name) => {
+                const color = COLORS[name];
+                const btn = document.createElement('button');
+                btn.style.backgroundColor = color;
+                btn.dataset.color = color;
+                btn.title = name;
+                if (color === selectedColor) btn.classList.add('active');
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.color-palette button').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedColor = this.dataset.color;
+                });
+                palette.appendChild(btn);
+            });
+            simulatorContent.appendChild(palette);
+
+            // Controles
+            const controls = document.createElement('div');
+            controls.className = 'simulator-controls';
+            controls.innerHTML = `
+                <button id="resetCubeBtn" class="danger">🔄 Reiniciar</button>
+                <button id="scanBtn">📷 Escanear cara</button>
+                <button id="solveBtn" class="primary">🧩 Resolver</button>
+            `;
+            simulatorContent.appendChild(controls);
+
+            document.getElementById('resetCubeBtn').addEventListener('click', function() {
+                cubeState = initCubeState(model);
+                selectedCell = null;
+                updateSelectedCellInfo();
+                renderSimulator(model);
+                stepsData = [];
+                currentStepIndex = -1;
+                updateStepDisplay();
+            });
+
+            document.getElementById('scanBtn').addEventListener('click', function() {
+                openCamera();
+            });
+
+            document.getElementById('solveBtn').addEventListener('click', function() {
+                const data = ALGORITHMS[model];
+                if (data && data.steps) {
+                    stepsData = data.steps.map((s, idx) => ({ ...s, index: idx }));
+                    currentStepIndex = 0;
+                    updateStepDisplay();
+                } else {
+                    stepsData = [];
+                    currentStepIndex = -1;
+                    updateStepDisplay();
+                }
+            });
+        }
+
+        // ----------------------------------------------------------------
+        //  MANEJO DE CLIC EN CELDA
+        // ----------------------------------------------------------------
+        function onCellClick(e) {
+            const cell = e.currentTarget;
+            const face = cell.dataset.face;
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+
+            if (selectedCell) {
+                const prev = document.querySelector(`.face-cell[data-face="${selectedCell.face}"][data-row="${selectedCell.row}"][data-col="${selectedCell.col}"]`);
+                if (prev) prev.classList.remove('selected');
+            }
+
+            if (!window._cameraActive) {
+                cubeState[face][row][col] = selectedColor;
+                cell.style.backgroundColor = selectedColor;
+            }
+
+            selectedCell = { face, row, col };
+            cell.classList.add('selected');
+            updateSelectedCellInfo();
+        }
+
+        function updateSelectedCellInfo() {
+            if (selectedCell) {
+                selectedCellInfo.textContent = `Celda: ${FACE_LABELS[selectedCell.face]} [${selectedCell.row+1}, ${selectedCell.col+1}]`;
+            } else {
+                selectedCellInfo.textContent = 'Celda: ninguna';
+            }
+        }
+
+        // ----------------------------------------------------------------
+        //  CÁMARA - ESCANER
+        // ----------------------------------------------------------------
+        let cameraStream = null;
+        let cameraPhotoData = null;
+
+        function openCamera() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('camVideo');
+            const canvas = document.getElementById('camCanvas');
+            modal.classList.add('active');
+
+            if (!selectedCell) {
+                alert('Primero selecciona una celda en el cubo (haz clic en ella).');
+            }
+
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                .then(stream => {
+                    cameraStream = stream;
+                    video.srcObject = stream;
+                    video.play();
+                })
+                .catch(err => {
+                    alert('No se pudo acceder a la cámara: ' + err.message);
+                    modal.classList.remove('active');
+                });
+        }
+
+        document.getElementById('closeCam').addEventListener('click', closeCamera);
+        document.getElementById('camClose').addEventListener('click', closeCamera);
+
+        function closeCamera() {
+            const modal = document.getElementById('cameraModal');
+            modal.classList.remove('active');
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+                cameraStream = null;
+            }
+            window._cameraActive = false;
+        }
+
+        document.getElementById('camCapture').addEventListener('click', function() {
+            const video = document.getElementById('camVideo');
+            const canvas = document.getElementById('camCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            cameraPhotoData = canvas;
+            canvas.style.cursor = 'crosshair';
+            canvas.addEventListener('click', onCanvasClick);
+            window._cameraActive = true;
+        });
+
+        document.getElementById('camRetake').addEventListener('click', function() {
+            const video = document.getElementById('camVideo');
+            const canvas = document.getElementById('camCanvas');
+            video.style.display = 'block';
+            canvas.style.display = 'none';
+            canvas.removeEventListener('click', onCanvasClick);
+            window._cameraActive = false;
+            cameraPhotoData = null;
+        });
+
+        function onCanvasClick(e) {
+            if (!selectedCell) {
+                alert('Primero selecciona una celda en el cubo (haz clic en ella).');
+                return;
+            }
+            const canvas = document.getElementById('camCanvas');
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            const ctx = canvas.getContext('2d');
+            const pixel = ctx.getImageData(x, y, 1, 1).data;
+            const color = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+            const face = selectedCell.face;
+            const row = selectedCell.row;
+            const col = selectedCell.col;
+            cubeState[face][row][col] = color;
+            const cellElement = document.querySelector(`.face-cell[data-face="${face}"][data-row="${row}"][data-col="${col}"]`);
+            if (cellElement) {
+                cellElement.style.backgroundColor = color;
+            }
+            closeCamera();
+        }
+
+        // ----------------------------------------------------------------
+        //  ACTUALIZAR PASOS (ALGORITMOS)
+        // ----------------------------------------------------------------
+        function updateStepDisplay() {
+            stepList.innerHTML = '';
+            if (!stepsData || stepsData.length === 0) {
+                stepList.innerHTML = `<li style="text-align:center; color:#6d88b0; padding:2rem 0;">No hay pasos. Selecciona un modelo y presiona "Resolver".</li>`;
+                stepCounter.textContent = '0 / 0';
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                return;
+            }
+
+            stepsData.forEach((step, idx) => {
+                const li = document.createElement('li');
+                if (idx === currentStepIndex) li.classList.add('active-step');
+                const moveText = step.notation ? translateMove(step.notation) : '';
+                li.innerHTML = `
+                    <div class="step-label">${step.step || `Paso ${idx+1}`}</div>
+                    <div class="step-title">${step.title || ''}</div>
+                    ${step.notation ? `<div class="step-notation">${step.notation}</div>` : ''}
+                    ${moveText ? `<div class="step-move">👉 ${moveText}</div>` : ''}
+                `;
+                stepList.appendChild(li);
+            });
+
+            stepCounter.textContent = `${currentStepIndex+1} / ${stepsData.length}`;
+            prevBtn.disabled = (currentStepIndex <= 0);
+            nextBtn.disabled = (currentStepIndex >= stepsData.length - 1);
+        }
+
+        function goToStep(index) {
+            if (index < 0 || index >= stepsData.length) return;
+            currentStepIndex = index;
+            updateStepDisplay();
+            const activeLi = stepList.querySelector('.active-step');
+            if (activeLi) activeLi.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        prevBtn.addEventListener('click', function() {
+            if (currentStepIndex > 0) goToStep(currentStepIndex - 1);
+        });
+        nextBtn.addEventListener('click', function() {
+            if (currentStepIndex < stepsData.length - 1) goToStep(currentStepIndex + 1);
+        });
+
+        // ----------------------------------------------------------------
+        //  CAMBIO DE MODELO
+        // ----------------------------------------------------------------
+        function loadModel(modelKey) {
+            currentModel = modelKey;
+            const data = ALGORITHMS[modelKey];
+            if (data) {
+                modelName.textContent = data.name;
+                modelDesc.textContent = data.desc;
+            } else {
+                modelName.textContent = modelKey;
+                modelDesc.textContent = 'Modelo en desarrollo';
+            }
+
+            cubeState = initCubeState(modelKey);
+            selectedCell = null;
+            updateSelectedCellInfo();
+            stepsData = [];
+            currentStepIndex = -1;
+            updateStepDisplay();
+
+            renderSimulator(modelKey);
+        }
+
+        modelSelect.addEventListener('change', function() {
+            loadModel(this.value);
+        });
+
+        // ----------------------------------------------------------------
+        //  CARGA INICIAL
+        // ----------------------------------------------------------------
+        loadModel('3x3');
+
+    })();
+</script>
+</body>
+</html>
